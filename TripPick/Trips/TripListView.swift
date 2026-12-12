@@ -88,6 +88,7 @@ struct TripListView: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
+        .environment(\.goHome, { path = NavigationPath() })
     }
 
     @Environment(\.modelContext) private var context

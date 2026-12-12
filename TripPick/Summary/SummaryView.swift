@@ -9,6 +9,15 @@ struct SummaryView: View {
     @State private var working = false
     @State private var outcome: Outcome?
     @State private var errorMessage: String?
+    @Environment(\.goHome) private var goHome
+
+    /// Albums were made or photos deleted: the cleanup is done, so the main way out is home.
+    private var finished: Bool {
+        switch outcome {
+        case .albumOnly, .deleted, .deletedOnly: true
+        default: false
+        }
+    }
 
     enum Outcome: Equatable {
         case albumOnly, deleted(Int), deletedOnly(Int), deleteCancelled, deleteOnlyCancelled
@@ -61,27 +70,45 @@ struct SummaryView: View {
         .safeAreaBar(edge: .bottom) {
             GlassEffectContainer {
                 VStack(spacing: 10) {
-                    if s.deleteCandidates > 0 {
-                        Button { finish(delete: true) } label: {
-                            Text("Make albums and delete \(s.deleteCandidates)").frame(maxWidth: .infinity)
+                    if finished {
+                        Button { goHome() } label: {
+                            Label("Back to home", systemImage: "house.fill").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.glassProminent)
-                        .tint(.red)
-                        Button { finish(delete: true, makeAlbums: false) } label: {
-                            Text("Delete \(s.deleteCandidates) without albums").frame(maxWidth: .infinity)
+                        // Albums only: the marked photos can still be deleted from here.
+                        if outcome == .albumOnly && s.deleteCandidates > 0 {
+                            Button { finish(delete: true, makeAlbums: false) } label: {
+                                Text("Delete \(s.deleteCandidates) without albums").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.glass)
+                            .foregroundStyle(.red)
+                            .disabled(working)
                         }
-                        .buttonStyle(.glass)
-                        .foregroundStyle(.red)
+                    } else {
+                        Group {
+                            if s.deleteCandidates > 0 {
+                                Button { finish(delete: true) } label: {
+                                    Text("Make albums and delete \(s.deleteCandidates)").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.glassProminent)
+                                .tint(.red)
+                                Button { finish(delete: true, makeAlbums: false) } label: {
+                                    Text("Delete \(s.deleteCandidates) without albums").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.glass)
+                                .foregroundStyle(.red)
+                            }
+                            Button { finish(delete: false) } label: {
+                                Text("Make albums only").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.glass)
+                        }
+                        .disabled(working || (s.best + s.screenshots + s.deleteCandidates == 0))
                     }
-                    Button { finish(delete: false) } label: {
-                        Text("Make albums only").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glass)
                 }
                 .controlSize(.large)
                 // Three stacked buttons: past this size they would cover most of a small screen.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .disabled(working || (s.best + s.screenshots + s.deleteCandidates == 0))
                 .frame(maxWidth: 560)
                 .padding(.horizontal)
                 .padding(.bottom, 8)
