@@ -8,6 +8,8 @@ struct SummaryView: View {
 
     @State private var working = false
     @State private var outcome: Outcome?
+    /// The photo count before anything was deleted, so the headline keeps showing "23 → 6" afterwards.
+    @State private var totalBefore: Int?
     @State private var errorMessage: String?
     @Environment(\.goHome) private var goHome
 
@@ -36,7 +38,7 @@ struct SummaryView: View {
             }
             Section {
                 VStack(spacing: 6) {
-                    Text("\(s.total) → \(s.best)")
+                    Text("\(totalBefore ?? s.total) → \(s.best)")
                         .font(.system(size: 44, weight: .bold, design: .rounded))
                         .monospacedDigit()
                     Text("photos in your best album")
@@ -148,6 +150,7 @@ struct SummaryView: View {
 
     private func finish(delete: Bool, makeAlbums: Bool = true) {
         working = true
+        if totalBefore == nil { totalBefore = session.summary.total }
         errorMessage = nil
         Task {
             defer { working = false }
